@@ -1,0 +1,51 @@
+diff --git a/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java b/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java
+index e0dab51..390d621 100644
+--- a/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java
++++ b/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java
+@@ -122,7 +122,7 @@ public class SwapChain extends Framebuffer {
+                 createInfo.imageSharingMode(VK_SHARING_MODE_EXCLUSIVE);
+             }
+ 
+-            createInfo.preTransform(surfaceProperties.capabilities.currentTransform());
++            createInfo.preTransform(getPreTransform(surfaceProperties.capabilities));
+             createInfo.compositeAlpha(VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR);
+             createInfo.presentMode(presentMode);
+             createInfo.clipped(true);
+@@ -273,7 +273,37 @@ public class SwapChain extends Framebuffer {
+         };
+     }
+ 
++    // On Android the surface can report a rotated currentTransform (e.g. ROTATE_90 on a
++    // portrait-native panel shown in landscape). VulkanMod does not pre-rotate its rendering,
++    // so ask the compositor to do the rotation instead (IDENTITY pre-transform).
++    private static int getPreTransform(VkSurfaceCapabilitiesKHR capabilities) {
++        int current = capabilities.currentTransform();
++
++        if (capabilities.currentExtent().width() == UINT32_MAX)
++            return current;
++
++        boolean sideways = current == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR
++                || current == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR;
++
++        if (sideways && (capabilities.supportedTransforms() & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) != 0)
++            return VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
++
++        return current;
++    }
++
+     private static VkExtent2D getExtent(VkSurfaceCapabilitiesKHR capabilities) {
++        VkExtent2D extent = getRawExtent(capabilities);
++
++        // currentExtent is given in the surface's native orientation, so swap it
++        // when we render in the display's orientation instead
++        if (getPreTransform(capabilities) != capabilities.currentTransform()) {
++            return VkExtent2D.malloc(stackGet()).set(extent.height(), extent.width());
++        }
++
++        return extent;
++    }
++
++    private static VkExtent2D getRawExtent(VkSurfaceCapabilitiesKHR capabilities) {
+ 
+         if (capabilities.currentExtent().width() != UINT32_MAX) {
+             return capabilities.currentExtent();
