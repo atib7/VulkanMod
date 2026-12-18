@@ -48,7 +48,11 @@ public class Vulkan {
         public static final boolean ENABLE_VALIDATION_LAYERS = false;
 //    public static final boolean ENABLE_VALIDATION_LAYERS = true;
 
-    public static final boolean DYNAMIC_RENDERING = true;
+    // Set at device selection: true only if the chosen GPU exposes VK_KHR_dynamic_rendering.
+    // When false, the classic VkRenderPass/VkFramebuffer path is used.
+    public static boolean DYNAMIC_RENDERING = true;
+
+    public static final String DYNAMIC_RENDERING_EXTENSION = "VK_KHR_dynamic_rendering";
 
     public static final Set<String> VALIDATION_LAYERS;
 
@@ -65,7 +69,7 @@ public class Vulkan {
     }
 
     public static final Set<String> REQUIRED_DEVICE_EXTENSIONS = Set.of(
-            "VK_KHR_dynamic_rendering", "VK_KHR_synchronization2", "VK_KHR_swapchain"
+            "VK_KHR_synchronization2", "VK_KHR_swapchain"
     );
 
     public static long window;

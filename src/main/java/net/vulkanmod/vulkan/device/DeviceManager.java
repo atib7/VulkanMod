@@ -112,6 +112,9 @@ public abstract class DeviceManager {
 
             physicalDevice = DeviceManager.device.physicalDevice;
 
+            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.hasExtension(Vulkan.DYNAMIC_RENDERING_EXTENSION);
+            Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
+
             // Get device properties
             deviceProperties = device.properties();
 
@@ -213,6 +216,10 @@ public abstract class DeviceManager {
             }
 
             HashSet<String> enabledExtensions = new HashSet<>(Vulkan.REQUIRED_DEVICE_EXTENSIONS);
+
+            if (Vulkan.DYNAMIC_RENDERING) {
+                enabledExtensions.add(Vulkan.DYNAMIC_RENDERING_EXTENSION);
+            }
 
             if (device.hasExtension("VK_KHR_portability_subset")) {
                 enabledExtensions.add("VK_KHR_portability_subset");

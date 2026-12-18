@@ -1,0 +1,51 @@
+diff --git a/src/main/java/net/vulkanmod/vulkan/Vulkan.java b/src/main/java/net/vulkanmod/vulkan/Vulkan.java
+index 985e840..9853009 100644
+--- a/src/main/java/net/vulkanmod/vulkan/Vulkan.java
++++ b/src/main/java/net/vulkanmod/vulkan/Vulkan.java
+@@ -48,7 +48,11 @@ public class Vulkan {
+         public static final boolean ENABLE_VALIDATION_LAYERS = false;
+ //    public static final boolean ENABLE_VALIDATION_LAYERS = true;
+ 
+-    public static final boolean DYNAMIC_RENDERING = true;
++    // Set at device selection: true only if the chosen GPU exposes VK_KHR_dynamic_rendering.
++    // When false, the classic VkRenderPass/VkFramebuffer path is used.
++    public static boolean DYNAMIC_RENDERING = true;
++
++    public static final String DYNAMIC_RENDERING_EXTENSION = "VK_KHR_dynamic_rendering";
+ 
+     public static final Set<String> VALIDATION_LAYERS;
+ 
+@@ -65,7 +69,7 @@ public class Vulkan {
+     }
+ 
+     public static final Set<String> REQUIRED_DEVICE_EXTENSIONS = Set.of(
+-            "VK_KHR_dynamic_rendering", "VK_KHR_synchronization2", "VK_KHR_swapchain"
++            "VK_KHR_synchronization2", "VK_KHR_swapchain"
+     );
+ 
+     public static long window;
+diff --git a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+index 9e500fe..d108e62 100644
+--- a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
++++ b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+@@ -112,6 +112,9 @@ public abstract class DeviceManager {
+ 
+             physicalDevice = DeviceManager.device.physicalDevice;
+ 
++            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.hasExtension(Vulkan.DYNAMIC_RENDERING_EXTENSION);
++            Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
++
+             // Get device properties
+             deviceProperties = device.properties();
+ 
+@@ -214,6 +217,10 @@ public abstract class DeviceManager {
+ 
+             HashSet<String> enabledExtensions = new HashSet<>(Vulkan.REQUIRED_DEVICE_EXTENSIONS);
+ 
++            if (Vulkan.DYNAMIC_RENDERING) {
++                enabledExtensions.add(Vulkan.DYNAMIC_RENDERING_EXTENSION);
++            }
++
+             if (device.hasExtension("VK_KHR_portability_subset")) {
+                 enabledExtensions.add("VK_KHR_portability_subset");
+             }
