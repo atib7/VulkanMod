@@ -81,7 +81,8 @@ void main() {
     vertexColor = Color * sample_lightmap2(Sampler2, Position.a);
 //    vertexColor = Color * sample_lightmap(Sampler2, UV2);
 
-    fadeFactor = SectionFadeFactors[gl_InstanceIndex >> 2][gl_InstanceIndex & 3];
+    fadeFactor = 1.0;
+    vertexColor = vec4(vec3(float(gl_InstanceIndex & 1), float((gl_InstanceIndex >> 1) & 1), float((gl_InstanceIndex >> 2) & 1)) * 0.8 + 0.2, 1.0);
 
     texCoord0 = UV0 * UV_INV;
 //    texCoord0 = UV0;
