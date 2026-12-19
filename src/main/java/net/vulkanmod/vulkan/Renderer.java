@@ -359,7 +359,7 @@ public class Renderer {
             Synchronization.INSTANCE.getWaitSemaphores(waitSemaphores);
 
             for (int i = 0; i < waitSemaphoreCount; i++) {
-                waitDstStageMask.put(i, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT);
+                waitDstStageMask.put(i, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
             }
 
             if (swapChain.isAcquired()) {
@@ -443,7 +443,7 @@ public class Renderer {
             Synchronization.INSTANCE.getWaitSemaphores(waitSemaphores);
 
             for (int i = 0; i < waitSemaphoreCount; i++) {
-                waitDstStageMask.put(i, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT);
+                waitDstStageMask.put(i, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
             }
 
             waitSemaphores.position(0);
