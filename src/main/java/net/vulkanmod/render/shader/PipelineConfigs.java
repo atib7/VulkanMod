@@ -32,7 +32,6 @@ public class PipelineConfigs {
 
     public static final PipelineConfig.UB TERRAIN_PC = PipelineConfig.UB.builder(0, VK_SHADER_STAGE_VERTEX_BIT) // Binding ignored
                                                                  .addUniform("vec3", "ModelOffset")
-                                                                 .addUniform("int", "SectionIndex")
                                                                   .build();
 
     public static final PipelineConfig TERRAIN = PipelineConfig.builder()

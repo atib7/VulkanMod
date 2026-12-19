@@ -31,7 +31,6 @@ public class Uniforms {
         vec1i_uniformMap.put("EndPortalLayers", () -> 15);
         vec1i_uniformMap.put("UseRgss", () -> Minecraft.getInstance().options.textureFiltering().get() == TextureFilteringMethod.RGSS ? 1 : 0);
         vec1i_uniformMap.put("CurrentTime", VRenderSystem::getCurrentTime);
-        vec1i_uniformMap.put("SectionIndex", () -> 0);
 
         //Vec1
         vec1f_uniformMap.put("FogStart", () -> VRenderSystem.getFogData().renderDistanceStart);

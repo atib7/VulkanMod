@@ -29,7 +29,6 @@ layout (binding = 2) uniform UBO2 {
 
 layout (push_constant) uniform pushConstant {
     vec3 ModelOffset;
-    int SectionIndex;
 };
 
 layout (binding = 4) uniform sampler2D Sampler2;
@@ -60,7 +59,7 @@ const vec3 POSITION_INV = vec3(1.0 / 2048.0);
 const vec3 POSITION_OFFSET = vec3(4.0);
 
 vec3 getVertexPosition() {
-    const int encOffset = SectionOffsets[SectionIndex >> 2][SectionIndex & 3];
+    const int encOffset = SectionOffsets[gl_InstanceIndex >> 2][gl_InstanceIndex & 3];
     const vec3 baseOffset = bitfieldExtract(ivec3(encOffset) >> ivec3(0, 16, 8), 0, 8);
 
     #ifdef COMPRESSED_VERTEX
@@ -82,7 +81,7 @@ void main() {
     vertexColor = Color * sample_lightmap2(Sampler2, Position.a);
 //    vertexColor = Color * sample_lightmap(Sampler2, UV2);
 
-    fadeFactor = SectionFadeFactors[SectionIndex >> 2][SectionIndex & 3];
+    fadeFactor = SectionFadeFactors[gl_InstanceIndex >> 2][gl_InstanceIndex & 3];
 
     texCoord0 = UV0 * UV_INV;
 //    texCoord0 = UV0;
