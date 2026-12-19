@@ -369,6 +369,18 @@ public class DrawBuffers {
         vkCmdDrawIndexedIndirect(Renderer.getCommandBuffer(), indirectBuffer.getId(), indirectBuffer.getOffset(), drawCount, CMD_STRIDE);
     }
 
+    // Some tile-based GPU drivers (e.g. Adreno) do not reliably apply firstInstance/gl_InstanceIndex
+    // across all screen tiles, so the section index is sent as a push constant instead.
+    private static void drawSection(VkCommandBuffer commandBuffer, int indexCount, int firstIndex, int vertexOffset, int sectionIndex) {
+        Pipeline pipeline = Renderer.getInstance().getBoundPipeline();
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            vkCmdPushConstants(commandBuffer, pipeline.getLayout(), VK_SHADER_STAGE_VERTEX_BIT, 12, stack.ints(sectionIndex));
+        }
+
+        vkCmdDrawIndexed(commandBuffer, indexCount, 1, firstIndex, vertexOffset, 0);
+    }
+
     public void buildDrawBatchesDirect(Vector3d cameraPos, StaticQueue<RenderSection> queue, TerrainRenderType terrainRenderType) {
         boolean isTranslucent = terrainRenderType == TerrainRenderType.TRANSLUCENT;
         boolean backFaceCulling = Initializer.CONFIG.backFaceCulling && !isTranslucent;
@@ -407,7 +419,7 @@ public class DrawBuffers {
 
                         // Flush draw cmd
                         if (indexCount > 0) {
-                            vkCmdDrawIndexed(commandBuffer, indexCount, 1, firstIndex, vertexOffset, baseInstance);
+                            drawSection(commandBuffer, indexCount, firstIndex, vertexOffset, baseInstance);
                         }
 
                         indexCount   = 0;
@@ -439,7 +451,7 @@ public class DrawBuffers {
                 }
 
                 if (indexCount > 0) {
-                    vkCmdDrawIndexed(commandBuffer, indexCount, 1, firstIndex, vertexOffset, baseInstance);
+                    drawSection(commandBuffer, indexCount, firstIndex, vertexOffset, baseInstance);
                 }
             }
 
@@ -469,7 +481,7 @@ public class DrawBuffers {
                     continue;
                 }
 
-                vkCmdDrawIndexed(commandBuffer, indexCount, 1, firstIndex, vertexOffset, baseInstance);
+                drawSection(commandBuffer, indexCount, firstIndex, vertexOffset, baseInstance);
             }
         }
     }

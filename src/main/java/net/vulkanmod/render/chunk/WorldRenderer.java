@@ -325,7 +325,8 @@ public class WorldRenderer {
         Zone zone = mcProfiler.zone(() -> "render_" + renderType);
 
         final boolean isTranslucent = renderType == TerrainRenderType.TRANSLUCENT;
-        final boolean indirectDraw = Initializer.CONFIG.indirectDraw;
+        // Indirect draw relies on firstInstance, which is unreliable on some mobile drivers
+        final boolean indirectDraw = false;
 
         if (!isTranslucent) {
             GlStateManager._disableBlend();
