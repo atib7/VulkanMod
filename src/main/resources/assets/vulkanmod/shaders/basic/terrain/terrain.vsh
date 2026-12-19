@@ -59,11 +59,20 @@ const vec3 POSITION_INV = vec3(1.0 / 2048.0);
 const vec3 POSITION_OFFSET = vec3(4.0);
 
 vec3 getVertexPosition() {
-    const int encOffset = SectionOffsets[gl_InstanceIndex >> 2][gl_InstanceIndex & 3];
-    const vec3 baseOffset = bitfieldExtract(ivec3(encOffset) >> ivec3(0, 16, 8), 0, 8);
+    // Written with plain shifts and selects instead of bitfieldExtract and dynamic
+    // vector component indexing, which some mobile GPU compilers handle incorrectly.
+    int idx = gl_InstanceIndex;
+    ivec4 row = SectionOffsets[idx >> 2];
+    int sel = idx & 3;
+    int encOffset = (sel == 0) ? row.x : ((sel == 1) ? row.y : ((sel == 2) ? row.z : row.w));
+
+    // sign-extend each packed byte: x = bits 0-7, z = bits 8-15, y = bits 16-23
+    vec3 baseOffset = vec3(float((encOffset << 24) >> 24),
+                           float((encOffset << 8) >> 24),
+                           float((encOffset << 16) >> 24));
 
     #ifdef COMPRESSED_VERTEX
-        return fma(Position.xyz, POSITION_INV, ModelOffset + baseOffset);
+        return fma(vec3(Position.xyz), POSITION_INV, ModelOffset + baseOffset);
     #else
         return Position.xyz + ModelOffset + baseOffset;
     #endif
