@@ -110,6 +110,10 @@ public abstract class DeviceManager {
 
             physicalDevice = DeviceManager.device.physicalDevice;
 
+            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.getUnsupportedExtensions(java.util.Set.of(Vulkan.DYNAMIC_RENDERING_EXTENSION)).isEmpty()
+                    && !Boolean.getBoolean("vulkanmod.noDynamicRendering");
+            Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
+
             // Get device properties
             deviceProperties = device.properties;
 
@@ -213,6 +217,10 @@ public abstract class DeviceManager {
 
             fullScreenExclusiveControl = false;
             List<String> enabledExtensions = new ArrayList<>(Vulkan.REQUIRED_EXTENSION);
+
+            if (Vulkan.DYNAMIC_RENDERING) {
+                enabledExtensions.add(Vulkan.DYNAMIC_RENDERING_EXTENSION);
+            }
             if (Vulkan.surfaceCapabilities2Supported) {
                 Set<String> availableExtensions = getAvailableExtension(stack, physicalDevice).stream()
                         .map(VkExtensionProperties::extensionNameString)

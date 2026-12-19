@@ -1,0 +1,104 @@
+diff --git a/src/main/java/net/vulkanmod/vulkan/Vulkan.java b/src/main/java/net/vulkanmod/vulkan/Vulkan.java
+index 447c640..49fc0d3 100644
+--- a/src/main/java/net/vulkanmod/vulkan/Vulkan.java
++++ b/src/main/java/net/vulkanmod/vulkan/Vulkan.java
+@@ -44,7 +44,11 @@ public class Vulkan {
+         public static final boolean ENABLE_VALIDATION_LAYERS = false;
+ //    public static final boolean ENABLE_VALIDATION_LAYERS = true;
+ 
+-    public static final boolean DYNAMIC_RENDERING = true;
++    // Set at device selection: true only if the chosen GPU supports VK_KHR_dynamic_rendering.
++    // When false, the classic VkRenderPass/VkFramebuffer path is used.
++    public static boolean DYNAMIC_RENDERING = true;
++
++    public static final String DYNAMIC_RENDERING_EXTENSION = "VK_KHR_dynamic_rendering";
+ 
+     public static final Set<String> VALIDATION_LAYERS;
+ 
+@@ -65,10 +69,6 @@ public class Vulkan {
+     private static Set<String> getRequiredExtensionSet() {
+         ArrayList<String> extensions = new ArrayList<>(List.of(VK_KHR_SWAPCHAIN_EXTENSION_NAME));
+ 
+-        if (DYNAMIC_RENDERING) {
+-            extensions.add(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
+-        }
+-
+         return new HashSet<>(extensions);
+     }
+ 
+diff --git a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+index 6c0cc95..b4565b0 100644
+--- a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
++++ b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+@@ -110,6 +110,10 @@ public abstract class DeviceManager {
+ 
+             physicalDevice = DeviceManager.device.physicalDevice;
+ 
++            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.getUnsupportedExtensions(java.util.Set.of(Vulkan.DYNAMIC_RENDERING_EXTENSION)).isEmpty()
++                    && !Boolean.getBoolean("vulkanmod.noDynamicRendering");
++            Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
++
+             // Get device properties
+             deviceProperties = device.properties;
+ 
+@@ -213,6 +217,10 @@ public abstract class DeviceManager {
+ 
+             fullScreenExclusiveControl = false;
+             List<String> enabledExtensions = new ArrayList<>(Vulkan.REQUIRED_EXTENSION);
++
++            if (Vulkan.DYNAMIC_RENDERING) {
++                enabledExtensions.add(Vulkan.DYNAMIC_RENDERING_EXTENSION);
++            }
+             if (Vulkan.surfaceCapabilities2Supported) {
+                 Set<String> availableExtensions = getAvailableExtension(stack, physicalDevice).stream()
+                         .map(VkExtensionProperties::extensionNameString)
+diff --git a/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java b/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java
+index e0dab51..dd71467 100644
+--- a/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java
++++ b/src/main/java/net/vulkanmod/vulkan/framebuffer/SwapChain.java
+@@ -122,7 +122,7 @@ public class SwapChain extends Framebuffer {
+                 createInfo.imageSharingMode(VK_SHARING_MODE_EXCLUSIVE);
+             }
+ 
+-            createInfo.preTransform(surfaceProperties.capabilities.currentTransform());
++            createInfo.preTransform(getPreTransform(surfaceProperties.capabilities));
+             createInfo.compositeAlpha(VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR);
+             createInfo.presentMode(presentMode);
+             createInfo.clipped(true);
+@@ -273,7 +273,36 @@ public class SwapChain extends Framebuffer {
+         };
+     }
+ 
++    // On Android the surface can report a rotated currentTransform. VulkanMod does not
++    // pre-rotate its rendering, so let the compositor rotate (IDENTITY pre-transform).
++    private static int getPreTransform(VkSurfaceCapabilitiesKHR capabilities) {
++        int current = capabilities.currentTransform();
++
++        if (capabilities.currentExtent().width() == UINT32_MAX)
++            return current;
++
++        boolean sideways = current == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR
++                || current == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR;
++
++        if (sideways && (capabilities.supportedTransforms() & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) != 0)
++            return VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
++
++        return current;
++    }
++
+     private static VkExtent2D getExtent(VkSurfaceCapabilitiesKHR capabilities) {
++        VkExtent2D extent = getRawExtent(capabilities);
++
++        // currentExtent is in the surface's native orientation: swap it when rendering
++        // in the display's orientation instead
++        if (getPreTransform(capabilities) != capabilities.currentTransform()) {
++            return VkExtent2D.malloc(stackGet()).set(extent.height(), extent.width());
++        }
++
++        return extent;
++    }
++
++    private static VkExtent2D getRawExtent(VkSurfaceCapabilitiesKHR capabilities) {
+ 
+         if (capabilities.currentExtent().width() != UINT32_MAX) {
+             return capabilities.currentExtent();
