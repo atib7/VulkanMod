@@ -381,6 +381,9 @@ public abstract class Pipeline {
                 String type = field.type();
 
                 Uniform.Info uniformInfo = Uniform.createUniformInfo(type, name);
+                // Without this the push constant has no value supplier and is never written,
+                // so the shader reads uninitialized memory (e.g. a garbage ModelOffset)
+                uniformInfo.setupSupplier();
                 builder.addUniform(uniformInfo);
             }
 
