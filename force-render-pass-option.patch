@@ -1,0 +1,12 @@
+diff --git a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+index d108e62..1f56b0b 100644
+--- a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
++++ b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+@@ -113,5 +113,6 @@ public abstract class DeviceManager {
+             physicalDevice = DeviceManager.device.physicalDevice;
+ 
+-            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.hasExtension(Vulkan.DYNAMIC_RENDERING_EXTENSION);
++            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.hasExtension(Vulkan.DYNAMIC_RENDERING_EXTENSION)
++                    && !Boolean.getBoolean("vulkanmod.noDynamicRendering");
+             Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
+ 

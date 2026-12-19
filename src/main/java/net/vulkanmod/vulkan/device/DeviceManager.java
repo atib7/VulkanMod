@@ -112,7 +112,8 @@ public abstract class DeviceManager {
 
             physicalDevice = DeviceManager.device.physicalDevice;
 
-            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.hasExtension(Vulkan.DYNAMIC_RENDERING_EXTENSION);
+            Vulkan.DYNAMIC_RENDERING = DeviceManager.device.hasExtension(Vulkan.DYNAMIC_RENDERING_EXTENSION)
+                    && !Boolean.getBoolean("vulkanmod.noDynamicRendering");
             Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
 
             // Get device properties
