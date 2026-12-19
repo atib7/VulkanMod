@@ -113,6 +113,16 @@ public abstract class DeviceManager {
             Vulkan.DYNAMIC_RENDERING = DeviceManager.device.getUnsupportedExtensions(java.util.Set.of(Vulkan.DYNAMIC_RENDERING_EXTENSION)).isEmpty()
                     && !Boolean.getBoolean("vulkanmod.noDynamicRendering");
             Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
+            Initializer.LOGGER.info("Driver features: multiDrawIndirect={} drawIndirectFirstInstance={} shaderDrawParameters={} indirectDrawUsable={}",
+                    DeviceManager.device.availableFeatures.features().multiDrawIndirect(),
+                    DeviceManager.device.availableFeatures.features().drawIndirectFirstInstance(),
+                    DeviceManager.device.availableFeatures11.shaderDrawParameters(),
+                    DeviceManager.device.isDrawIndirectSupported());
+            Initializer.LOGGER.info("Driver limits: maxUniformBufferRange={} minUniformBufferOffsetAlignment={} maxVertexInputBindingStride={} maxDrawIndirectCount={}",
+                    DeviceManager.device.properties.limits().maxUniformBufferRange(),
+                    DeviceManager.device.properties.limits().minUniformBufferOffsetAlignment(),
+                    DeviceManager.device.properties.limits().maxVertexInputBindingStride(),
+                    DeviceManager.device.properties.limits().maxDrawIndirectCount());
 
             // Get device properties
             deviceProperties = device.properties;
@@ -183,6 +193,7 @@ public abstract class DeviceManager {
             deviceFeatures.features().logicOp(device.availableFeatures.features().logicOp());
             // TODO: Disable indirect draw option if unsupported.
             deviceFeatures.features().multiDrawIndirect(device.isDrawIndirectSupported());
+            deviceFeatures.features().drawIndirectFirstInstance(device.isDrawIndirectSupported());
 
             // Must not set line width to anything other than 1.0 if this is not supported
             if (device.availableFeatures.features().wideLines()) {

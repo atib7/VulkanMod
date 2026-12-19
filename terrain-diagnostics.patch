@@ -1,0 +1,51 @@
+diff --git a/src/main/java/net/vulkanmod/vulkan/device/Device.java b/src/main/java/net/vulkanmod/vulkan/device/Device.java
+index a5181b7..fe2be4b 100644
+--- a/src/main/java/net/vulkanmod/vulkan/device/Device.java
++++ b/src/main/java/net/vulkanmod/vulkan/device/Device.java
+@@ -51,7 +51,7 @@ public class Device {
+         this.availableFeatures = VkPhysicalDeviceFeatures2.calloc();
+         this.availableFeatures.sType$Default();
+ 
+-        this.availableFeatures11 = VkPhysicalDeviceVulkan11Features.malloc();
++        this.availableFeatures11 = VkPhysicalDeviceVulkan11Features.calloc();
+         this.availableFeatures11.sType$Default();
+         this.availableFeatures.pNext(this.availableFeatures11);
+ 
+@@ -64,7 +64,7 @@ public class Device {
+ 
+         vkGetPhysicalDeviceFeatures2(this.physicalDevice, this.availableFeatures);
+ 
+-        if (this.availableFeatures.features().multiDrawIndirect() && this.availableFeatures11.shaderDrawParameters())
++        if (this.availableFeatures.features().multiDrawIndirect() && this.availableFeatures.features().drawIndirectFirstInstance() && this.availableFeatures11.shaderDrawParameters())
+             this.drawIndirectSupported = true;
+ 
+     }
+diff --git a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+index b4565b0..f3a0ae7 100644
+--- a/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
++++ b/src/main/java/net/vulkanmod/vulkan/device/DeviceManager.java
+@@ -113,6 +113,16 @@ public abstract class DeviceManager {
+             Vulkan.DYNAMIC_RENDERING = DeviceManager.device.getUnsupportedExtensions(java.util.Set.of(Vulkan.DYNAMIC_RENDERING_EXTENSION)).isEmpty()
+                     && !Boolean.getBoolean("vulkanmod.noDynamicRendering");
+             Initializer.LOGGER.info("Dynamic rendering: {}", Vulkan.DYNAMIC_RENDERING ? "enabled" : "unsupported, using render pass fallback");
++            Initializer.LOGGER.info("Driver features: multiDrawIndirect={} drawIndirectFirstInstance={} shaderDrawParameters={} indirectDrawUsable={}",
++                    DeviceManager.device.availableFeatures.features().multiDrawIndirect(),
++                    DeviceManager.device.availableFeatures.features().drawIndirectFirstInstance(),
++                    DeviceManager.device.availableFeatures11.shaderDrawParameters(),
++                    DeviceManager.device.isDrawIndirectSupported());
++            Initializer.LOGGER.info("Driver limits: maxUniformBufferRange={} minUniformBufferOffsetAlignment={} maxVertexInputBindingStride={} maxDrawIndirectCount={}",
++                    DeviceManager.device.properties.limits().maxUniformBufferRange(),
++                    DeviceManager.device.properties.limits().minUniformBufferOffsetAlignment(),
++                    DeviceManager.device.properties.limits().maxVertexInputBindingStride(),
++                    DeviceManager.device.properties.limits().maxDrawIndirectCount());
+ 
+             // Get device properties
+             deviceProperties = device.properties;
+@@ -183,6 +193,7 @@ public abstract class DeviceManager {
+             deviceFeatures.features().logicOp(device.availableFeatures.features().logicOp());
+             // TODO: Disable indirect draw option if unsupported.
+             deviceFeatures.features().multiDrawIndirect(device.isDrawIndirectSupported());
++            deviceFeatures.features().drawIndirectFirstInstance(device.isDrawIndirectSupported());
+ 
+             // Must not set line width to anything other than 1.0 if this is not supported
+             if (device.availableFeatures.features().wideLines()) {
